@@ -44,6 +44,10 @@ if auto_refresh:
 
 hero()
 
+st.warning(
+    "Data source: Yahoo Finance via yfinance. This can be delayed/stale. "
+    "Do not use this for real-money live trading yet."
+)
 if "latest_results" not in st.session_state:
     st.session_state.latest_results = None
 
