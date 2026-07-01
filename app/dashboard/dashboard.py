@@ -1,6 +1,5 @@
 import sys
 import os
-from datetime import datetime
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
@@ -13,61 +12,17 @@ from streamlit_autorefresh import st_autorefresh
 from core.scanner.market_scanner import MarketScanner
 from core.scanner.watchlists import NIFTY50
 from core.scanner.report_generator import save_report
-from core.execution.paper_journal import create_paper_trade, load_trades
-from core.data.historical_data import get_historical_data
-from core.features.feature_factory import add_features
+from core.execution.paper_journal import create_paper_trade
+
+from app.dashboard.ui.theme import apply_theme
+from app.dashboard.ui.cards import hero, metric_card
+from app.dashboard.ui.charts import render_pro_chart
+from app.dashboard.ui.journal import render_journal
+from app.dashboard.ui.heatmap import render_heatmap
+
 
 st.set_page_config(page_title="AI Quant Terminal", page_icon="⚡", layout="wide")
-
-st.markdown("""
-<style>
-.stApp {
-    background: radial-gradient(circle at top left, #0f172a 0%, #020617 38%, #000000 100%);
-    color: #e5e7eb;
-}
-[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #020617, #07111f);
-    border-right: 1px solid rgba(59,130,246,0.35);
-}
-.block-container { padding-top: 1rem; }
-.terminal-card {
-    background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(30,41,59,0.72));
-    border: 1px solid rgba(96,165,250,0.28);
-    border-radius: 20px;
-    padding: 20px;
-    box-shadow: 0 0 30px rgba(37,99,235,0.14);
-}
-.glow-green { color: #22c55e; font-weight: 900; }
-.glow-red { color: #ef4444; font-weight: 900; }
-.big-title {
-    font-size: 42px;
-    font-weight: 950;
-    background: linear-gradient(90deg, #38bdf8, #8b5cf6, #22c55e);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-.subtle { color: #94a3b8; font-size: 14px; }
-.metric-value {
-    font-size: 32px;
-    font-weight: 900;
-    color: #22c55e;
-}
-.metric-label {
-    color: #94a3b8;
-    font-size: 13px;
-    font-weight: 600;
-}
-.status-pill {
-    display: inline-block;
-    padding: 7px 14px;
-    border-radius: 999px;
-    background: rgba(34,197,94,0.15);
-    color: #22c55e;
-    border: 1px solid rgba(34,197,94,0.4);
-    font-weight: 800;
-}
-</style>
-""", unsafe_allow_html=True)
+apply_theme()
 
 st.sidebar.markdown("## ⚡ AI QUANT")
 st.sidebar.markdown("### TERMINAL V3")
@@ -87,24 +42,21 @@ if auto_refresh:
     st_autorefresh(interval=refresh_seconds * 1000, key="market_refresh")
     run_scan = True
 
-st.markdown(f"""
-<div class="terminal-card">
-    <div class="big-title">AI QUANT TERMINAL</div>
-    <div class="subtle">Live Indian Market Intelligence • AI Scanner • Paper Trading • Research Engine</div>
-    <br>
-    <span class="status-pill">● SYSTEM ONLINE</span>
-    <span class="status-pill">● {datetime.now().strftime('%H:%M:%S')}</span>
-</div>
-""", unsafe_allow_html=True)
+hero()
 
-st.write("")
+if "latest_results" not in st.session_state:
+    st.session_state.latest_results = None
 
 if run_scan:
     with st.spinner("Scanning market..."):
         scanner = MarketScanner(symbols)
         results = scanner.scan()
         save_report(results)
+        st.session_state.latest_results = results
 
+results = st.session_state.latest_results
+
+if results:
     df = pd.DataFrame(results)
 
     if df.empty:
@@ -113,25 +65,15 @@ if run_scan:
 
     top_stock = df.iloc[0]
 
-    m1, m2, m3, m4, m5 = st.columns(5)
+    st.write("")
 
-    cards = [
-        ("Best Opportunity", top_stock["Symbol"], "Highest AI ranked"),
-        ("AI Score", int(top_stock["AI Score"]), "Out of 100"),
-        ("Confidence", f"{int(top_stock['Confidence'])}%", "Signal strength"),
-        ("Risk", int(top_stock["Risk"]), "Lower is better"),
-        ("Stocks Scanned", len(df), "Current watchlist"),
-    ]
+    c1, c2, c3, c4, c5 = st.columns(5)
 
-    for col, (label, value, small) in zip([m1, m2, m3, m4, m5], cards):
-        with col:
-            st.markdown(f"""
-            <div class="terminal-card">
-                <div class="metric-label">{label}</div>
-                <div class="metric-value">{value}</div>
-                <div class="subtle">{small}</div>
-            </div>
-            """, unsafe_allow_html=True)
+    metric_card(c1, "Best Opportunity", top_stock["Symbol"], "Highest AI ranked")
+    metric_card(c2, "AI Score", int(top_stock["AI Score"]), "Out of 100")
+    metric_card(c3, "Confidence", f"{int(top_stock['Confidence'])}%", "Signal strength")
+    metric_card(c4, "Risk", int(top_stock["Risk"]), "Lower is better")
+    metric_card(c5, "Stocks Scanned", len(df), "Current watchlist")
 
     st.write("")
 
@@ -162,13 +104,15 @@ if run_scan:
                 ],
             }
         ))
+
         gauge.update_layout(
-            height=260,
+            height=250,
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font_color="white",
             margin=dict(l=10, r=10, t=40, b=10)
         )
+
         st.plotly_chart(gauge, use_container_width=True)
 
         st.markdown("#### Why this stock?")
@@ -189,59 +133,12 @@ if run_scan:
             )
             st.success(f"Paper trade created: {trade['Symbol']} @ ₹{trade['Entry Price']}")
 
-    st.subheader("📈 Live Chart")
-
     selected_symbol = st.selectbox("Select stock for chart", df["Symbol"].tolist())
+    render_pro_chart(selected_symbol)
 
-    chart_df = get_historical_data(selected_symbol, period="6mo", interval="1d")
-    chart_df = add_features(chart_df)
+    col_a, col_b = st.columns(2)
 
-    chart = go.Figure()
-
-    chart.add_trace(go.Candlestick(
-        x=chart_df.index,
-        open=chart_df["Open"],
-        high=chart_df["High"],
-        low=chart_df["Low"],
-        close=chart_df["Close"],
-        name="Candles"
-    ))
-
-    chart.add_trace(go.Scatter(
-        x=chart_df.index,
-        y=chart_df["EMA9"],
-        name="EMA 9",
-        line=dict(width=1.5)
-    ))
-
-    chart.add_trace(go.Scatter(
-        x=chart_df.index,
-        y=chart_df["EMA21"],
-        name="EMA 21",
-        line=dict(width=1.5)
-    ))
-
-    chart.add_trace(go.Scatter(
-        x=chart_df.index,
-        y=chart_df["EMA50"],
-        name="EMA 50",
-        line=dict(width=1.5)
-    ))
-
-    chart.update_layout(
-        height=520,
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(15,23,42,0.75)",
-        font_color="white",
-        xaxis_rangeslider_visible=False,
-        margin=dict(l=10, r=10, t=40, b=10)
-    )
-
-    st.plotly_chart(chart, use_container_width=True)
-
-    c1, c2 = st.columns(2)
-
-    with c1:
+    with col_a:
         st.subheader("⚡ AI Score Ranking")
         fig = px.bar(
             df.head(top_n),
@@ -258,7 +155,7 @@ if run_scan:
         )
         st.plotly_chart(fig, use_container_width=True)
 
-    with c2:
+    with col_b:
         st.subheader("🛡️ Risk Ranking")
         fig2 = px.bar(
             df.head(top_n),
@@ -275,33 +172,9 @@ if run_scan:
         )
         st.plotly_chart(fig2, use_container_width=True)
 
-    st.subheader("🗺️ Market Heatmap")
+    render_heatmap(df)
 
-    heatmap_df = df.head(20).copy()
-    heatmap_df["Label"] = heatmap_df["Symbol"] + "<br>Score " + heatmap_df["AI Score"].astype(str)
-
-    heatmap = px.treemap(
-        heatmap_df,
-        path=["Label"],
-        values="AI Score",
-        color="AI Score",
-        color_continuous_scale=["#7f1d1d", "#f59e0b", "#22c55e"]
-    )
-    heatmap.update_layout(
-        height=420,
-        paper_bgcolor="rgba(0,0,0,0)",
-        font_color="white"
-    )
-    st.plotly_chart(heatmap, use_container_width=True)
-
-st.subheader("📒 Paper Trading Journal")
-
-journal_df = load_trades()
-
-if journal_df.empty:
-    st.info("No paper trades yet.")
 else:
-    st.dataframe(journal_df, use_container_width=True)
-
-if not run_scan:
     st.info("Click **Scan Market Now** to launch terminal.")
+
+render_journal()
