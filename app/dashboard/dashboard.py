@@ -19,6 +19,7 @@ from app.dashboard.ui.cards import hero, metric_card
 from app.dashboard.ui.charts import render_pro_chart
 from app.dashboard.ui.journal import render_journal
 from app.dashboard.ui.heatmap import render_heatmap
+from app.dashboard.ui.portfolio import render_portfolio
 
 
 st.set_page_config(page_title="AI Quant Terminal", page_icon="⚡", layout="wide")
@@ -180,5 +181,6 @@ if results:
 
 else:
     st.info("Click **Scan Market Now** to launch terminal.")
+render_portfolio()
 
 render_journal()
