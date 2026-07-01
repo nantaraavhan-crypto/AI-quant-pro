@@ -1,3 +1,21 @@
+"""
+Market Watchlists
+
+Start with liquid large-cap stocks.
+
+Later:
+
+NIFTY100
+
+NIFTY200
+
+NIFTY500
+
+FnO
+
+Sector Watchlists
+"""
+
 NIFTY50 = [
 
 "RELIANCE.NS",
@@ -13,12 +31,12 @@ NIFTY50 = [
 "BHARTIARTL.NS",
 "HINDUNILVR.NS",
 "MARUTI.NS",
-"ASIANPAINT.NS",
 "ULTRACEMCO.NS",
 "KOTAKBANK.NS",
 "TITAN.NS",
 "NTPC.NS",
 "POWERGRID.NS",
-"ONGC.NS"
+"ONGC.NS",
+"BEL.NS"
 
 ]
