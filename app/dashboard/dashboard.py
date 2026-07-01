@@ -12,12 +12,9 @@ import plotly.graph_objects as go
 from core.scanner.market_scanner import MarketScanner
 from core.scanner.watchlists import NIFTY50
 from core.scanner.report_generator import save_report
+from core.execution.paper_journal import create_paper_trade, load_trades
 
-st.set_page_config(
-    page_title="AI Quant Terminal",
-    page_icon="⚡",
-    layout="wide"
-)
+st.set_page_config(page_title="AI Quant Terminal", page_icon="⚡", layout="wide")
 
 st.markdown("""
 <style>
@@ -29,9 +26,7 @@ st.markdown("""
     background: linear-gradient(180deg, #020617, #08111f);
     border-right: 1px solid rgba(59,130,246,0.25);
 }
-.block-container {
-    padding-top: 1.5rem;
-}
+.block-container { padding-top: 1.5rem; }
 .metric-card {
     background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(30,41,59,0.8));
     padding: 22px;
@@ -39,20 +34,9 @@ st.markdown("""
     border: 1px solid rgba(59,130,246,0.35);
     box-shadow: 0 0 25px rgba(37,99,235,0.18);
 }
-.metric-title {
-    color: #94a3b8;
-    font-size: 14px;
-    font-weight: 600;
-}
-.metric-value {
-    color: #22c55e;
-    font-size: 34px;
-    font-weight: 800;
-}
-.metric-small {
-    color: #cbd5e1;
-    font-size: 13px;
-}
+.metric-title { color: #94a3b8; font-size: 14px; font-weight: 600; }
+.metric-value { color: #22c55e; font-size: 34px; font-weight: 800; }
+.metric-small { color: #cbd5e1; font-size: 13px; }
 .hero {
     padding: 24px;
     border-radius: 22px;
@@ -67,10 +51,7 @@ st.markdown("""
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
-.sub {
-    color: #94a3b8;
-    font-size: 15px;
-}
+.sub { color: #94a3b8; font-size: 15px; }
 .badge {
     display: inline-block;
     padding: 6px 12px;
@@ -90,14 +71,8 @@ st.sidebar.markdown("---")
 capital = st.sidebar.number_input("Capital", value=100000)
 top_n = st.sidebar.slider("Top Opportunities", 5, 20, 10)
 
-symbols_text = st.sidebar.text_area(
-    "Watchlist",
-    "\n".join(NIFTY50),
-    height=260
-)
-
+symbols_text = st.sidebar.text_area("Watchlist", "\n".join(NIFTY50), height=260)
 run_scan = st.sidebar.button("🚀 Scan Market Now", use_container_width=True)
-
 symbols = [s.strip() for s in symbols_text.split("\n") if s.strip()]
 
 st.markdown("""
@@ -214,6 +189,19 @@ if run_scan:
             if reason.strip():
                 st.markdown(f"✅ {reason.strip()}")
 
+        if st.button("🟢 Create Paper Trade", use_container_width=True):
+            trade = create_paper_trade(
+                symbol=top_stock["Symbol"],
+                price=float(top_stock["Price"]),
+                ai_score=float(top_stock["AI Score"]),
+                confidence=float(top_stock["Confidence"]),
+                risk=float(top_stock["Risk"]),
+                expected_return=float(top_stock["Expected Return %"]),
+                reasons=str(top_stock["Reasons"]),
+                capital=capital
+            )
+            st.success(f"Paper trade created for {trade['Symbol']} at ₹{trade['Entry Price']}")
+
     st.subheader("📊 AI Score Ranking")
 
     fig = px.bar(
@@ -269,5 +257,14 @@ if run_scan:
         )
         st.plotly_chart(fig3, use_container_width=True)
 
+st.subheader("📒 Paper Trading Journal")
+
+journal_df = load_trades()
+
+if journal_df.empty:
+    st.info("No paper trades yet.")
 else:
+    st.dataframe(journal_df, use_container_width=True)
+
+if not run_scan:
     st.info("Click **Scan Market Now** from the sidebar to launch the AI market scanner.")
