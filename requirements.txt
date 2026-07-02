@@ -1,9 +1,13 @@
+streamlit
 pandas
 numpy
+plotly
 yfinance
 ta
-streamlit
-plotly
 scikit-learn
 joblib
+xgboost
+lightgbm
+requests
 python-dotenv
+streamlit-autorefresh

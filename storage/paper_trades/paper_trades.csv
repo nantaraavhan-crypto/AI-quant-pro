@@ -1,3 +1,5 @@
 Timestamp,Symbol,Type,Entry Price,Quantity,Position Value,Stop Loss,Target,AI Score,Confidence,Risk,Expected Return %,Reasons,Status
 2026-07-02 04:28:13,BAJFINANCE.NS,BUY,1004.75,9,9042.75,984.65,1044.94,80.0,70.0,20.0,2.67,"EMA9 above EMA21, EMA21 above EMA50, Long-term uptrend, Strong Trend, MACD Bullish, Above EMA200",OPEN
 2026-07-02 04:38:56,BAJFINANCE.NS,BUY,1004.75,9,9042.75,984.65,1044.94,80.0,70.0,20.0,2.67,"EMA9 above EMA21, EMA21 above EMA50, Long-term uptrend, Strong Trend, MACD Bullish, Above EMA200",OPEN
+2026-07-02 07:06:04,BAJFINANCE.NS,BUY,1014.9,9,9134.1,994.6,1055.5,68.37,70.0,20.0,2.67,"EMA9 above EMA21, EMA21 above EMA50, Long-term uptrend, Strong Trend, MACD Bullish, Above EMA200",OPEN
+2026-07-03 01:37:30,FEDERALBNK.NS,BUY,331.4,30,9942.0,324.77,344.66,68.36,70.0,20.0,2.67,"EMA9 above EMA21, EMA21 above EMA50, Long-term uptrend, Strong Trend, MACD Bullish, Above EMA200",OPEN
